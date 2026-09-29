@@ -1,12 +1,13 @@
 import numpy as np
 
+
 def solsudoku(A):
-    sol=A
+    sol = A
     for i in range(9):
         for j in range(9):
             if A[i][j] == 0:
                 for num in range(1, 10):
-                    for k in range(9):                        
+                    for k in range(9):
                         if A[i][k] != num:
                             sol[i][j] = num
                         else:
