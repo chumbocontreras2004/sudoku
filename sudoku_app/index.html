@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudoku</title>
+<style>
+:root{--bg:#f2f0ea;--cell:#fbfaf6;--ink:#1e2124;--mute:#6c6f73;--line:#d9d5ca;--box:#1e2124;--acc:#1f5c4d;--sel:#cfe1d9;--peer:#eeede5;--same:#c3dacf;--bad:#b83a2e;--badbg:#f5d9d5;--btn:#e6e3da;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#15171a;--cell:#1d2024;--ink:#e7e6e1;--mute:#8c9096;--line:#33373d;--box:#8a8f97;--acc:#7fc2ac;--sel:#2c4a41;--peer:#23272c;--same:#2f5a4d;--bad:#e0776b;--badbg:#4a2723;--btn:#2a2e33;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-size:15px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;max-width:900px;margin:0 auto;padding:22px 20px 12px}
+h1{font-size:20px;font-weight:600;letter-spacing:.02em;margin:0}
+.hr{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;padding:0 14px;height:36px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;height:40px;padding:0 14px;cursor:pointer}
+button:hover:not(:disabled):not(.on){background:var(--btn)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.main:hover:not(:disabled){background:var(--ink);opacity:.88}
+button.tog.on{background:var(--acc);border-color:var(--acc);color:var(--cell)}
+.wrap{display:grid;grid-template-columns:minmax(0,560px) 260px;gap:36px;justify-content:center;max-width:900px;margin:0 auto;padding:8px 20px 40px}
+#board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));aspect-ratio:1;border:2px solid var(--box);background:var(--cell);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#board.loading{opacity:.45}
+.c{border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:min(5.4vw,30px);cursor:pointer;min-width:0;font-variant-numeric:tabular-nums}
+.c:nth-child(3n){border-right:2px solid var(--box)}
+.c:nth-child(9n){border-right:1px solid var(--line)}
+.c:nth-child(n+19):nth-child(-n+27),.c:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid var(--box)}
+.c.peer{background:var(--peer)}.c.same{background:var(--same)}.c.sel{background:var(--sel)}
+.c.given{font-weight:600}.c.user{color:var(--acc)}
+.c.bad{background:var(--badbg);color:var(--bad)}
+.n{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:100%;height:100%;font-size:min(2vw,12px);color:var(--mute)}
+.n span{display:flex;align-items:center;justify-content:center}
+.n span.hl{color:var(--acc);font-weight:700}
+#msg{min-height:22px;margin-top:12px;color:var(--mute)}
+#msg.ok{color:var(--acc);font-weight:600}
+aside{display:flex;flex-direction:column;gap:18px}
+.stats{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:12px}
+#time{font-size:28px;font-weight:300;font-variant-numeric:tabular-nums}
+#hints{color:var(--mute)}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#pad button{height:52px;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#pad small{font-size:10px;color:var(--mute);margin-top:3px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tools .full{grid-column:1/-1}
+label{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:13px}
+@media (max-width:760px){.wrap{grid-template-columns:1fr;gap:20px;padding:8px 12px 32px}
+#pad{grid-template-columns:repeat(9,1fr);gap:4px}#pad button{height:46px;font-size:18px}#pad small{display:none}
+header{padding:16px 12px 8px}}
+</style></head><body>
+<header>
+<h1>Sudoku</h1>
+<div class="hr">
+<div class="seg" id="seg">
+<button data-d="facil">Fácil</button><button data-d="medio" class="on">Medio</button><button data-d="dificil">Difícil</button>
+</div>
+<button class="main" id="bNew">Nueva partida</button>
+</div>
+</header>
+<div class="wrap">
+<section>
+<div id="board"></div>
+<div id="msg"></div>
+</section>
+<aside>
+<div class="stats"><span id="time">0:00</span><span id="hints">Pistas: 0</span></div>
+<div id="pad"></div>
+<div class="tools">
+<button class="tog" id="bNote">Notas</button>
+<button id="bErase">Borrar</button>
+<button id="bUndo">Deshacer</button>
+<button id="bHint">Pista</button>
+<button id="bCheck">Comprobar</button>
+<button id="bSolve">Resolver</button>
+<label class="full"><input type="checkbox" id="auto" checked> Quitar notas al colocar un número</label>
+</div>
+</aside>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const board=$("#board");
+const peers=[...Array(81)].map((_,i)=>{const r=i/9|0,c=i%9,o=[];for(let k=0;k<81;k++){const r2=k/9|0,c2=k%9;if(k!==i&&(r===r2||c===c2||((r/3|0)===(r2/3|0)&&(c/3|0)===(c2/3|0))))o.push(k)}return o});
+let S={d:"medio",puz:[],g:Array(81).fill(0),notes:Array(81).fill(0),sel:-1,note:false,hist:[],hints:0,t:0,done:false,wrong:new Set(),busy:false};
+
+for(let i=0;i<81;i++){const d=document.createElement("div");d.className="c";d.onclick=()=>{S.sel=i;render()};board.appendChild(d)}
+for(let n=1;n<=9;n++){const b=document.createElement("button");b.id="p"+n;b.onclick=()=>put(n);$("#pad").appendChild(b)}
+
+async function api(p,body){
+ const r=await fetch(p,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ return r.json()}
+function msg(t,ok){const m=$("#msg");m.textContent=t||"";m.className=ok?"ok":""}
+function fmt(s){return (s/60|0)+":"+String(s%60).padStart(2,"0")}
+setInterval(()=>{if(!S.done&&!S.busy&&S.puz.length){S.t++;$("#time").textContent=fmt(S.t)}},1000);
+setInterval(()=>api("/api/ping",{}).catch(()=>{}),3000);api("/api/ping",{}).catch(()=>{});
+
+async function nuevo(){
+ if(S.busy)return;S.busy=true;board.classList.add("loading");msg("Generando partida…");
+ try{const r=await api("/api/new?d="+S.d);
+  S.puz=r.puzzle;S.g=r.puzzle.slice();S.notes=Array(81).fill(0);S.sel=-1;S.hist=[];S.hints=0;S.t=0;S.done=false;S.wrong=new Set();
+  msg("")}catch(e){msg("No se pudo generar la partida.")}
+ S.busy=false;board.classList.remove("loading");render()}
+
+function conflict(i){return S.g[i]&&peers[i].some(p=>S.g[p]===S.g[i])}
+function render(){
+ const sv=S.sel>=0?S.g[S.sel]:0;
+ [...board.children].forEach((d,i)=>{
+  let cl="c";
+  if(S.sel>=0){if(i===S.sel)cl+=" sel";else if(peers[S.sel].includes(i))cl+=" peer"}
+  if(sv&&S.g[i]===sv&&i!==S.sel)cl+=" same";
+  if(S.g[i])cl+=S.puz[i]?" given":" user";
+  if(conflict(i)||S.wrong.has(i))cl+=" bad";
+  d.className=cl;
+  if(S.g[i])d.textContent=S.g[i];
+  else{let h='<div class="n">';for(let v=1;v<=9;v++)h+=`<span${sv===v&&(S.notes[i]>>v&1)?' class="hl"':''}>${S.notes[i]>>v&1?v:""}</span>`;d.innerHTML=h+"</div>"}});
+ for(let n=1;n<=9;n++){const left=9-S.g.filter(x=>x===n).length;const b=$("#p"+n);b.innerHTML=`${n}<small>${Math.max(left,0)}</small>`;b.disabled=left<=0||S.done}
+ $("#bNote").classList.toggle("on",S.note);$("#bNote").textContent=S.note?"Notas: sí":"Notas";
+ $("#hints").textContent="Pistas: "+S.hints;$("#time").textContent=fmt(S.t);
+ for(const id of["bErase","bUndo","bHint","bCheck","bSolve"])$("#"+id).disabled=S.done||!S.puz.length;
+ document.querySelectorAll("#seg button").forEach(b=>b.classList.toggle("on",b.dataset.d===S.d))}
+
+function snap(){S.hist.push(JSON.stringify([S.g,S.notes]));if(S.hist.length>300)S.hist.shift()}
+async function checkEnd(){
+ if(S.g.includes(0)||S.g.some((_,i)=>conflict(i)))return;
+ const r=await api("/api/check",{grid:S.g});
+ if(r.wrong.length){S.wrong=new Set(r.wrong);msg("Hay números incorrectos.");render();return}
+ finish("Resuelto en "+fmt(S.t)+(S.hints?" con "+S.hints+" pista"+(S.hints>1?"s":""):" sin pistas")+".")}
+function finish(t){S.done=true;msg(t,true);render()}
+
+function put(n){
+ if(S.sel<0||S.puz[S.sel]||S.done)return;snap();S.wrong.clear();msg("");
+ if(S.note){if(!S.g[S.sel])S.notes[S.sel]^=1<<n}
+ else{if(S.g[S.sel]===n)S.g[S.sel]=0;else{S.g[S.sel]=n;S.notes[S.sel]=0;
+  if($("#auto").checked)for(const p of peers[S.sel])S.notes[p]&=~(1<<n)}}
+ render();checkEnd()}
+function erase(){if(S.sel<0||S.puz[S.sel]||S.done)return;snap();S.g[S.sel]=0;S.notes[S.sel]=0;S.wrong.clear();render()}
+
+$("#bNote").onclick=()=>{S.note=!S.note;render()};
+$("#bErase").onclick=erase;
+$("#bUndo").onclick=()=>{if(!S.hist.length)return;[S.g,S.notes]=JSON.parse(S.hist.pop());S.wrong.clear();render()};
+$("#bHint").onclick=async()=>{
+ const r=await api("/api/hint",{grid:S.g,sel:S.sel});
+ if(r.cell<0){msg("No hay nada que revelar.");return}
+ snap();S.g[r.cell]=r.value;S.notes[r.cell]=0;S.hints++;S.sel=r.cell;
+ S.wrong=new Set(r.wrong.filter(i=>i!==r.cell));
+ msg(S.wrong.size?"Pista colocada. Hay números incorrectos marcados en rojo.":"");render();checkEnd()};
+$("#bCheck").onclick=async()=>{
+ const r=await api("/api/check",{grid:S.g});S.wrong=new Set(r.wrong);
+ msg(r.wrong.length?r.wrong.length+" número"+(r.wrong.length>1?"s":"")+" incorrecto"+(r.wrong.length>1?"s":"")+".":"Todo lo colocado es correcto.",!r.wrong.length);render()};
+$("#bSolve").onclick=async()=>{
+ const r=await api("/api/solve",{});S.g=r.solution.slice();S.notes=Array(81).fill(0);S.wrong=new Set();
+ finish("Resuelto.")};
+$("#bNew").onclick=nuevo;
+$("#seg").onclick=e=>{const d=e.target.dataset.d;if(d){S.d=d;render();nuevo()}};
+
+document.addEventListener("keydown",e=>{
+ if(e.key>="1"&&e.key<="9")put(+e.key);
+ else if(e.key==="Backspace"||e.key==="Delete"||e.key==="0")erase();
+ else if(e.key==="n"||e.key==="N"){S.note=!S.note;render()}
+ else if((e.ctrlKey||e.metaKey)&&e.key==="z"){e.preventDefault();$("#bUndo").click()}
+ else if(e.key.startsWith("Arrow")&&S.sel>=0){e.preventDefault();let r=S.sel/9|0,c=S.sel%9;
+  if(e.key==="ArrowUp")r=(r+8)%9;if(e.key==="ArrowDown")r=(r+1)%9;if(e.key==="ArrowLeft")c=(c+8)%9;if(e.key==="ArrowRight")c=(c+1)%9;S.sel=r*9+c;render()}});
+render();nuevo();
+</script></body></html>

@@ -1,0 +1,16 @@
+SUDOKU (usa tu solver)
+
+Probarlo sin crear el .exe:
+    pip install numpy
+    python sudoku.py
+
+Crear el .exe en Windows:
+    1. Instala Python desde python.org (marca "Add Python to PATH").
+    2. Haz doble clic en crear_exe.bat
+    3. Tu programa queda en dist\Sudoku.exe (puedes copiarlo donde quieras).
+
+En Mac/Linux:
+    pip install pyinstaller numpy
+    pyinstaller --onefile --noconsole --name Sudoku --add-data "index.html:." sudoku.py
+
+El programa abre el navegador solo y se cierra al cerrar la pestana.
