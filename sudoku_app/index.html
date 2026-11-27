@@ -74,6 +74,7 @@ header{padding:16px 12px 8px}}
 <button id="bHint">Pista</button>
 <button id="bCheck">Comprobar</button>
 <button id="bSolve">Resolver</button>
+<button class="full" id="bCand">Rellenar notas</button>
 <label class="full"><input type="checkbox" id="auto" checked> Quitar notas al colocar un número</label>
 </div>
 </aside>
@@ -117,7 +118,7 @@ function render(){
  for(let n=1;n<=9;n++){const left=9-S.g.filter(x=>x===n).length;const b=$("#p"+n);b.innerHTML=`${n}<small>${Math.max(left,0)}</small>`;b.disabled=left<=0||S.done}
  $("#bNote").classList.toggle("on",S.note);$("#bNote").textContent=S.note?"Notas: sí":"Notas";
  $("#hints").textContent="Pistas: "+S.hints;$("#time").textContent=fmt(S.t);
- for(const id of["bErase","bUndo","bHint","bCheck","bSolve"])$("#"+id).disabled=S.done||!S.puz.length;
+ for(const id of["bErase","bUndo","bHint","bCheck","bSolve","bCand"])$("#"+id).disabled=S.done||!S.puz.length;
  document.querySelectorAll("#seg button").forEach(b=>b.classList.toggle("on",b.dataset.d===S.d))}
 
 function snap(){S.hist.push(JSON.stringify([S.g,S.notes]));if(S.hist.length>300)S.hist.shift()}
@@ -151,6 +152,11 @@ $("#bCheck").onclick=async()=>{
 $("#bSolve").onclick=async()=>{
  const r=await api("/api/solve",{});S.g=r.solution.slice();S.notes=Array(81).fill(0);S.wrong=new Set();
  finish("Resuelto.")};
+$("#bCand").onclick=()=>{
+ snap();
+ for(let i=0;i<81;i++){if(S.g[i]){S.notes[i]=0;continue}
+  let m=0;for(const p of peers[i])if(S.g[p])m|=1<<S.g[p];S.notes[i]=0x3FE&~m}
+ msg("");render()};
 $("#bNew").onclick=nuevo;
 $("#seg").onclick=e=>{const d=e.target.dataset.d;if(d){S.d=d;render();nuevo()}};
 
